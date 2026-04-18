@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RealPath — Skill Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#060f1a;--surface:#0b1929;--card:#0f2038;--card2:#132540;
+  --blue:#3a86ff;--blue2:#2563eb;--blue-glow:rgba(58,134,255,0.15);
+  --green:#22c55e;--amber:#f59e0b;--purple:#a855f7;--red:#ef4444;
+  --white:#ffffff;--text:#cde0f5;--muted:#5f839e;--dim:#3a5570;
+  --border:rgba(58,134,255,0.14);--border2:rgba(58,134,255,0.25);
+  --r:14px;--r2:10px;--r3:20px;
+}
+html,body{height:100%;background:var(--bg);overflow:hidden}
+body{font-family:'DM Sans',sans-serif;color:var(--text);font-size:14px}
+.app{max-width:430px;margin:0 auto;height:100vh;display:flex;flex-direction:column;position:relative;overflow:hidden}
+
+/* ---- SCROLLABLE CONTENT ---- */
+.screen{display:none;flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:72px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.screen.active{display:block}
+
+/* ---- NAV ---- */
+.nav{position:absolute;bottom:0;left:0;right:0;height:68px;background:rgba(6,15,26,0.96);border-top:0.5px solid var(--border);display:flex;z-index:200;backdrop-filter:blur(20px)}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;color:var(--dim);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;transition:color .2s;padding:0}
+.nb.on{color:var(--blue)}
+.nb svg{width:22px;height:22px;stroke-width:1.8}
+.nb .dot{width:4px;height:4px;border-radius:50%;background:var(--blue);opacity:0;transition:opacity .2s;margin-top:-2px}
+.nb.on .dot{opacity:1}
+
+/* ---- TYPOGRAPHY ---- */
+.eyebrow{font-size:10px;letter-spacing:2px;font-weight:700;text-transform:uppercase;color:var(--blue);margin-bottom:6px}
+h1{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--white);line-height:1.15}
+h2{font-family:'Syne',sans-serif;font-size:19px;font-weight:700;color:var(--white)}
+h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--white)}
+
+/* ---- SHARED COMPONENTS ---- */
+.pad{padding:0 18px}
+.gap{margin-bottom:20px}
+.section-head{padding:0 18px;margin-bottom:12px}
+
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:16px}
+.card2{background:var(--card2);border:0.5px solid var(--border2);border-radius:var(--r)}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:var(--r2);padding:13px 20px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .18s;width:100%}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-blue:hover{background:var(--blue2)}
+.btn-blue:active{transform:scale(0.98)}
+.btn-ghost{background:transparent;border:0.5px solid var(--border2);color:var(--blue)}
+.btn-ghost:hover{background:var(--blue-glow)}
+.btn-ghost:active{transform:scale(0.98)}
+.btn-sm{padding:9px 16px;font-size:12px;width:auto}
+
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.5px}
+.pill-blue{background:rgba(58,134,255,0.12);border:0.5px solid rgba(58,134,255,0.3);color:var(--blue)}
+.pill-green{background:rgba(34,197,94,0.12);border:0.5px solid rgba(34,197,94,0.3);color:var(--green)}
+.pill-amber{background:rgba(245,158,11,0.12);border:0.5px solid rgba(245,158,11,0.3);color:var(--amber)}
+.pill-purple{background:rgba(168,85,247,0.12);border:0.5px solid rgba(168,85,247,0.3);color:var(--purple)}
+.pill-red{background:rgba(239,68,68,0.12);border:0.5px solid rgba(239,68,68,0.3);color:var(--red)}
+
+.bar-track{background:rgba(58,134,255,0.1);border-radius:99px;overflow:hidden}
+.bar-fill{background:var(--blue);border-radius:99px;height:100%;transition:width 1.1s cubic-bezier(.4,0,.2,1)}
+.bar-green .bar-fill{background:var(--green)}
+.bar-amber .bar-fill{background:var(--amber)}
+.bar-purple .bar-fill{background:var(--purple)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{transform:scale(0.8);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.anim-up{animation:fadeUp .35s ease both}
+.anim-pop{animation:pop .4s ease both}
+
+/* ---- HOME ---- */
+.home-header{padding:28px 18px 0;position:sticky;top:0;background:linear-gradient(180deg,var(--bg) 70%,transparent);z-index:10;padding-bottom:12px}
+.home-greeting{font-size:13px;color:var(--muted);margin-bottom:4px}
+.xp-strip{display:flex;align-items:center;gap:10px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r2);padding:10px 14px;margin-top:14px}
+.xp-fire{font-size:20px}
+.xp-info{flex:1}
+.xp-label{font-size:11px;color:var(--muted)}
+.xp-val{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:var(--white)}
+.level-chip{background:var(--blue-glow);border:0.5px solid var(--border2);border-radius:8px;padding:5px 10px;text-align:center}
+.lc-level{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--blue)}
+.lc-label{font-size:9px;color:var(--muted);letter-spacing:.5px}
+
+.daily-card{margin:16px 18px;background:linear-gradient(135deg,#0d2d52 0%,#091e38 100%);border:0.5px solid var(--border2);border-radius:var(--r3);padding:20px;position:relative;overflow:hidden}
+.daily-card::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;border-radius:50%;background:rgba(58,134,255,0.08)}
+.dc-tag{font-size:10px;color:var(--blue);font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+.dc-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--white);margin-bottom:6px;line-height:1.3}
+.dc-desc{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+
+.qstart-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px;margin-bottom:20px}
+.qcard{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.qcard:hover{border-color:var(--blue);transform:translateY(-2px)}
+.qcard:active{transform:scale(0.97)}
+.qcard.wide{grid-column:span 2}
+.qcard-icon{font-size:24px;margin-bottom:10px}
+.qcard-name{font-size:13px;font-weight:600;color:var(--white);line-height:1.3}
+.qcard-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.qcard-arr{position:absolute;bottom:14px;right:14px;color:var(--blue);font-size:16px}
+
+.prog-snap{margin:0 18px;margin-bottom:20px}
+.ps-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+.ps-label{font-size:12px;color:var(--muted)}
+.ps-pct{font-size:12px;font-weight:600;color:var(--white)}
+.ps-bars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.psb{background:rgba(58,134,255,0.06);border-radius:10px;padding:10px 8px;text-align:center;border:0.5px solid var(--border)}
+.psb-label{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.psb-val{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--blue)}
+
+.activity-feed{margin:0 18px;margin-bottom:20px}
+.af-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:0.5px solid rgba(58,134,255,0.07)}
+.af-item:last-child{border-bottom:none}
+.af-icon{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.af-icon.s{background:rgba(34,197,94,0.12)}
+.af-icon.m{background:rgba(58,134,255,0.12)}
+.af-icon.b{background:rgba(168,85,247,0.12)}
+.af-text{flex:1;font-size:12px;color:var(--muted);line-height:1.4}
+.af-score{font-size:11px;font-weight:700;color:var(--blue);font-family:'Syne',sans-serif;flex-shrink:0}
+
+/* ---- PRACTICE ---- */
+.prac-header{padding:28px 18px 16px;position:sticky;top:0;background:var(--bg);z-index:10}
+.filter-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 18px;margin-bottom:16px}
+.filter-row::-webkit-scrollbar{display:none}
+.ftab{border:0.5px solid var(--border);border-radius:99px;padding:7px 14px;background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .2s;font-family:'DM Sans',sans-serif}
+.ftab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+.scen-card{margin:0 18px 12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:18px;cursor:pointer;transition:all .2s}
+.scen-card:hover{border-color:var(--blue);transform:translateY(-2px)}
+.scen-card:active{transform:scale(0.99)}
+.sc-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.sc-title-wrap{}
+.sc-cat{font-size:10px;color:var(--blue);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.sc-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--white)}
+.sc-diff{flex-shrink:0;margin-left:10px;margin-top:2px}
+.sc-desc{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:12px}
+.sc-foot{display:flex;align-items:center;gap:8px}
+.sc-time{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:4px}
+.sc-done{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--green)}
+
+/* ---- SIMULATION SCREENS ---- */
+.sim-screen{display:none;position:absolute;inset:0;background:var(--bg);z-index:100;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding-bottom:30px}
+.sim-screen::-webkit-scrollbar{display:none}
+.sim-screen.open{display:block}
+.sim-topbar{display:flex;align-items:center;gap:14px;padding:16px 18px;position:sticky;top:0;background:rgba(6,15,26,0.95);backdrop-filter:blur(10px);z-index:10;border-bottom:0.5px solid var(--border)}
+.back-btn{background:none;border:none;color:var(--blue);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:5px;padding:0;flex-shrink:0}
+.sim-title-bar{flex:1}
+.sim-title-bar h3{font-size:14px;color:var(--white)}
+.sim-title-bar .eyebrow{margin-bottom:2px;font-size:9px}
+.sim-body{padding:18px}
+
+.context-box{background:rgba(58,134,255,0.07);border-left:2px solid var(--blue);border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:20px}
+.ctx-label{font-size:10px;color:var(--blue);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.ctx-text{font-size:12px;color:var(--muted);line-height:1.7}
+
+.chat-msg{background:var(--card);border:0.5px solid var(--border);border-radius:14px 14px 14px 3px;padding:14px 16px;margin-bottom:20px}
+.msg-from{font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.5px;margin-bottom:6px;text-transform:uppercase}
+.msg-text{font-size:14px;color:var(--text);line-height:1.65}
+
+.choices-head{font-size:11px;color:var(--dim);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px}
+.choice-btn{display:flex;align-items:flex-start;gap:12px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r2);padding:14px;margin-bottom:10px;cursor:pointer;transition:all .2s;text-align:left;width:100%}
+.choice-btn:hover{border-color:var(--blue);background:rgba(58,134,255,0.05)}
+.choice-btn:active{transform:scale(0.99)}
+.choice-btn.w{border-color:var(--amber);background:rgba(245,158,11,0.04)}
+.choice-btn.a{border-color:rgba(96,165,250,0.5);background:rgba(96,165,250,0.04)}
+.choice-btn.s{border-color:rgba(34,197,94,0.5);background:rgba(34,197,94,0.04)}
+.ch-badge{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.ch-badge.w{background:rgba(245,158,11,0.15);color:var(--amber)}
+.ch-badge.a{background:rgba(96,165,250,0.15);color:#60a5fa}
+.ch-badge.s{background:rgba(34,197,94,0.15);color:var(--green)}
+.ch-badge.n{background:rgba(58,134,255,0.15);color:var(--blue)}
+.ch-text{font-size:13px;color:var(--text);line-height:1.5}
+
+/* ---- FEEDBACK ---- */
+.fb-score-ring{width:96px;height:96px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:30px;font-weight:800}
+.fb-score-ring.hi{background:rgba(34,197,94,0.1);border:2px solid var(--green);color:var(--green)}
+.fb-score-ring.mi{background:rgba(96,165,250,0.1);border:2px solid #60a5fa;color:#60a5fa}
+.fb-score-ring.lo{background:rgba(245,158,11,0.1);border:2px solid var(--amber);color:var(--amber)}
+.fb-score-center{text-align:center;padding:24px 0 20px}
+.fb-score-label{font-size:15px;font-weight:700;color:var(--white);margin-bottom:4px}
+.fb-score-sub{font-size:12px;color:var(--muted)}
+
+.fb-card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.fb-tag{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.fb-tag.g{color:var(--green)}
+.fb-tag.a{color:var(--amber)}
+.fb-tag.b{color:var(--blue)}
+.fb-tag.p{color:var(--purple)}
+.fb-text{font-size:13px;color:var(--muted);line-height:1.65}
+.principle-wrap{display:inline-flex;align-items:center;gap:6px;background:rgba(168,85,247,0.1);border:0.5px solid rgba(168,85,247,0.3);border-radius:8px;padding:7px 12px;margin-top:8px}
+.pw-text{font-size:12px;color:var(--purple);font-weight:500}
+
+.xp-earned{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(34,197,94,0.08);border:0.5px solid rgba(34,197,94,0.2);border-radius:var(--r2);padding:12px;margin-bottom:16px}
+.xp-earned-val{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--green)}
+.xp-earned-label{font-size:12px;color:var(--muted)}
+
+/* ---- MARKETING CHALLENGE ---- */
+.mc-steps{display:flex;gap:6px;margin-bottom:20px}
+.mcs{flex:1;height:4px;border-radius:99px;background:rgba(58,134,255,0.12);transition:background .4s}
+.mcs.done{background:var(--blue)}
+.mc-q{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.6}
+
+.mc-opt{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r2);padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:all .2s;display:flex;justify-content:space-between;align-items:center}
+.mc-opt:hover{border-color:var(--blue)}
+.mc-opt.picked{border-color:var(--blue);background:var(--blue-glow)}
+.mc-opt-name{font-size:13px;font-weight:600;color:var(--text)}
+.mc-opt-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.mc-radio{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--dim);flex-shrink:0;transition:all .2s;display:flex;align-items:center;justify-content:center}
+.mc-radio.on{background:var(--blue);border-color:var(--blue)}
+.mc-radio.on::after{content:'';width:6px;height:6px;border-radius:50%;background:#fff}
+
+.result-block{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.rb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.rb-label{font-size:13px;font-weight:600;color:var(--white)}
+.rb-score{font-family:'Syne',sans-serif;font-size:17px;font-weight:800}
+.rb-text{font-size:12px;color:var(--muted);line-height:1.6;margin-top:10px}
+
+/* ---- BUSINESS DECISION ---- */
+.bd-card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;cursor:pointer;transition:all .2s}
+.bd-card:hover{border-color:var(--blue);transform:translateY(-2px)}
+.bd-card:active{transform:scale(0.99)}
+.bd-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--white);margin-bottom:4px}
+.bd-sub{font-size:12px;color:var(--muted);line-height:1.5}
+.outcome-card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.oc-tag{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.oc-text{font-size:13px;color:var(--muted);line-height:1.6}
+.oc-short{border-left:2px solid var(--green)}
+.oc-short .oc-tag{color:var(--green)}
+.oc-long{border-left:2px solid var(--blue)}
+.oc-long .oc-tag{color:var(--blue)}
+.oc-why{border-left:2px solid var(--purple)}
+.oc-why .oc-tag{color:var(--purple)}
+
+/* ---- PROGRESS ---- */
+.prog-header{padding:28px 18px 16px}
+.level-hero{background:linear-gradient(135deg,#0d2d52,#091e38);border:0.5px solid var(--border2);border-radius:var(--r3);padding:22px;margin:0 18px 20px;text-align:center;position:relative;overflow:hidden}
+.lh-glow{position:absolute;top:-30px;left:50%;transform:translateX(-50%);width:140px;height:140px;border-radius:50%;background:rgba(58,134,255,0.06)}
+.lh-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(58,134,255,0.12);border:0.5px solid var(--border2);border-radius:8px;padding:5px 12px;margin-bottom:12px}
+.lh-badge-label{font-size:11px;color:var(--blue);font-weight:700}
+.lh-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--white);margin-bottom:4px}
+.lh-sub{font-size:12px;color:var(--muted);margin-bottom:16px}
+.lh-prog-row{display:flex;justify-content:space-between;margin-bottom:6px}
+.lh-prog-label{font-size:11px;color:var(--muted)}
+.lh-prog-val{font-size:11px;color:var(--blue);font-weight:600}
+
+.skill-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 18px;margin-bottom:20px}
+.skill-tile{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:14px;text-align:center}
+.st-name{font-size:9px;color:var(--dim);font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-bottom:10px}
+.st-pct{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--blue);margin-bottom:8px}
+.st-trend{font-size:10px;display:flex;align-items:center;justify-content:center;gap:3px}
+.st-trend.up{color:var(--green)}
+.st-trend.same{color:var(--dim)}
+
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px;margin-bottom:20px}
+.met-tile{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:14px}
+.mt-label{font-size:11px;color:var(--dim);margin-bottom:5px}
+.mt-val{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--white)}
+.mt-sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+.badge-grid{display:flex;flex-direction:column;gap:10px;padding:0 18px;margin-bottom:20px}
+.badge-row{background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);padding:14px;display:flex;align-items:center;gap:14px}
+.badge-icon{font-size:24px;flex-shrink:0}
+.badge-name{font-size:13px;font-weight:600;color:var(--white)}
+.badge-desc{font-size:11px;color:var(--dim);margin-top:2px}
+.badge-row.locked{opacity:.4}
+
+.log-list{padding:0 18px;margin-bottom:20px}
+.log-row{display:flex;gap:12px;padding:12px 0;border-bottom:0.5px solid rgba(58,134,255,0.07)}
+.log-row:last-child{border-bottom:none}
+.log-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.log-dot.s{background:var(--green)}
+.log-dot.m{background:var(--blue)}
+.log-dot.b{background:var(--purple)}
+.log-content{}
+.log-title{font-size:13px;color:var(--text);font-weight:500}
+.log-meta{font-size:11px;color:var(--dim);margin-top:2px}
+
+/* ---- PROFILE ---- */
+.profile-top{padding:32px 18px 20px;text-align:center}
+.av{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,var(--blue),#1a4a8a);border:2px solid var(--blue);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:#fff;margin:0 auto 12px}
+.prof-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--white)}
+.prof-tag{font-size:12px;color:var(--blue);margin-top:4px}
+.prof-stats{display:flex;justify-content:center;gap:0;margin-top:18px;background:var(--card);border:0.5px solid var(--border);border-radius:var(--r);overflow:hidden}
+.ps-stat{flex:1;padding:12px;text-align:center;border-right:0.5px solid var(--border)}
+.ps-stat:last-child{border-right:none}
+.ps-num{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--white)}
+.ps-label{font-size:10px;color:var(--dim);margin-top:2px}
+
+/* ---- TOAST ---- */
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%) translateY(-80px);background:#1a3a5c;border:0.5px solid var(--border2);border-radius:var(--r);padding:12px 20px;font-size:13px;color:var(--white);z-index:999;transition:transform .35s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ---- MODAL (XP GAINED) ---- */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-box{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--r3);padding:28px 24px;width:320px;text-align:center;transform:scale(.9);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.modal-overlay.open .modal-box{transform:scale(1)}
+.modal-icon{font-size:48px;margin-bottom:12px}
+.modal-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--white);margin-bottom:8px}
+.modal-sub{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+.modal-xp{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--green);margin-bottom:6px}
+.modal-xp-label{font-size:12px;color:var(--muted);margin-bottom:20px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== HOME ===== -->
+  <div class="screen active" id="s-home">
+    <div class="home-header">
+      <div class="home-greeting" id="greeting">Good morning</div>
+      <h1>Welcome back.<br>Let's build real skills.</h1>
+      <div class="xp-strip">
+        <div class="xp-fire">🔥</div>
+        <div class="xp-info">
+          <div class="xp-label">STREAK &amp; XP</div>
+          <div class="xp-val"><span id="streak-val">0</span> day streak · <span id="home-xp">0</span> XP</div>
+        </div>
+        <div class="level-chip">
+          <div class="lc-level" id="home-level">Beginner</div>
+          <div class="lc-label">LEVEL</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="daily-card">
+      <div class="dc-tag">⭐ Daily Scenario</div>
+      <div class="dc-title">The Price Objection</div>
+      <div class="dc-desc">A client loves your product but says a competitor offers 20% less. Navigate the objection without discounting your value.</div>
+      <button class="btn btn-blue btn-sm" style="width:auto" onclick="openSim('sales',0)">Start Now →</button>
+    </div>
+
+    <div class="section-head"><div class="eyebrow">Quick Start</div></div>
+    <div class="qstart-grid">
+      <div class="qcard" onclick="openSim('sales',0)">
+        <div class="qcard-icon">💬</div>
+        <div class="qcard-name">Sales Simulation</div>
+        <div class="qcard-sub">Handle objections live</div>
+        <div class="qcard-arr">→</div>
+      </div>
+      <div class="qcard" onclick="openSim('marketing',0)">
+        <div class="qcard-icon">📊</div>
+        <div class="qcard-name">Marketing Challenge</div>
+        <div class="qcard-sub">Build a strategy</div>
+        <div class="qcard-arr">→</div>
+      </div>
+      <div class="qcard wide" onclick="openSim('business',0)">
+        <div class="qcard-icon">⚡</div>
+        <div class="qcard-name">Business Decision Simulator</div>
+        <div class="qcard-sub">Make tough startup calls with real consequences</div>
+        <div class="qcard-arr">→</div>
+      </div>
+    </div>
+
+    <div class="section-head"><div class="eyebrow">Your Progress</div></div>
+    <div class="prog-snap card gap" style="margin:0 18px 20px">
+      <div class="ps-row" style="margin-bottom:6px"><span class="ps-label">Overall</span><span class="ps-pct" id="h-overall">0%</span></div>
+      <div class="bar-track" style="height:7px;margin-bottom:14px"><div class="bar-fill" id="h-overall-bar" style="width:0%"></div></div>
+      <div class="ps-bars">
+        <div class="psb"><div class="psb-label">Sales</div><div class="psb-val" id="h-sales">0%</div></div>
+        <div class="psb"><div class="psb-label">Mktg</div><div class="psb-val" id="h-mktg">0%</div></div>
+        <div class="psb"><div class="psb-label">Strategy</div><div class="psb-val" id="h-strat">0%</div></div>
+      </div>
+    </div>
+
+    <div class="section-head"><div class="eyebrow">Recent Activity</div></div>
+    <div class="activity-feed card" style="margin:0 18px 20px">
+      <div id="activity-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== PRACTICE ===== -->
+  <div class="screen" id="s-practice">
+    <div class="prac-header">
+      <div class="eyebrow">Practice</div>
+      <h1>Scenarios</h1>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px">Pick a challenge and build real instincts.</div>
+    </div>
+    <div class="filter-row">
+      <button class="ftab on" onclick="filterScen('all',this)">All</button>
+      <button class="ftab" onclick="filterScen('sales',this)">Sales</button>
+      <button class="ftab" onclick="filterScen('marketing',this)">Marketing</button>
+      <button class="ftab" onclick="filterScen('strategy',this)">Strategy</button>
+    </div>
+    <div id="scenario-list"></div>
+  </div>
+
+  <!-- ===== PROGRESS ===== -->
+  <div class="screen" id="s-progress">
+    <div class="prog-header">
+      <div class="eyebrow">Progress</div>
+      <h1>Your Growth</h1>
+      <div style="font-size:13px;color:var(--muted);margin-top:4px">Track every skill you're building.</div>
+    </div>
+    <div class="level-hero">
+      <div class="lh-glow"></div>
+      <div class="lh-badge"><span class="lh-badge-label">CURRENT LEVEL</span></div>
+      <div class="lh-title" id="p-level">Beginner</div>
+      <div class="lh-sub" id="p-level-sub">Complete scenarios to level up</div>
+      <div class="lh-prog-row"><span class="lh-prog-label">Progress to next level</span><span class="lh-prog-val" id="p-xp-label">0 / 200 XP</span></div>
+      <div class="bar-track" style="height:7px"><div class="bar-fill" id="p-xp-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="section-head"><div class="eyebrow">Skill Breakdown</div></div>
+    <div class="skill-grid">
+      <div class="skill-tile">
+        <div class="st-name">Sales</div>
+        <div class="st-pct" id="p-sales">0%</div>
+        <div class="bar-track" style="height:5px;margin-bottom:8px"><div class="bar-fill" id="p-sales-bar" style="width:0%"></div></div>
+        <span class="pill pill-amber" id="p-sales-lvl">Beginner</span>
+      </div>
+      <div class="skill-tile">
+        <div class="st-name">Marketing</div>
+        <div class="st-pct" id="p-mktg">0%</div>
+        <div class="bar-track" style="height:5px;margin-bottom:8px"><div class="bar-fill" id="p-mktg-bar" style="width:0%"></div></div>
+        <span class="pill pill-amber" id="p-mktg-lvl">Beginner</span>
+      </div>
+      <div class="skill-tile">
+        <div class="st-name">Strategy</div>
+        <div class="st-pct" id="p-strat">0%</div>
+        <div class="bar-track" style="height:5px;margin-bottom:8px"><div class="bar-fill" id="p-strat-bar" style="width:0%"></div></div>
+        <span class="pill pill-amber" id="p-strat-lvl">Beginner</span>
+      </div>
+    </div>
+
+    <div class="section-head"><div class="eyebrow">Performance</div></div>
+    <div class="metrics-grid">
+      <div class="met-tile"><div class="mt-label">Scenarios Done</div><div class="mt-val" id="p-done">0</div><div class="mt-sub">Total completed</div></div>
+      <div class="met-tile"><div class="mt-label">Success Rate</div><div class="mt-val" id="p-rate">—</div><div class="mt-sub">Strong decisions</div></div>
+      <div class="met-tile"><div class="mt-label">Avg. Score</div><div class="mt-val" id="p-avg">—</div><div class="mt-sub">Decision quality</div></div>
+      <div class="met-tile"><div class="mt-label">Total XP</div><div class="mt-val" id="p-xp">0</div><div class="mt-sub">Experience points</div></div>
+    </div>
+
+    <div class="section-head"><div class="eyebrow">Achievements</div></div>
+    <div class="badge-grid" id="badge-list"></div>
+
+    <div class="section-head"><div class="eyebrow">Progress Log</div></div>
+    <div class="log-list card" style="padding:0 16px" id="log-list">
+      <div style="padding:16px 0;font-size:13px;color:var(--dim);text-align:center">Complete your first scenario to start logging progress.</div>
+    </div>
+  </div>
+
+  <!-- ===== PROFILE ===== -->
+  <div class="screen" id="s-profile">
+    <div class="profile-top">
+      <div class="av">S</div>
+      <div class="prof-name">Srinandan Illinda</div>
+      <div class="prof-tag">RealPath · ISM Scholar · Sales &amp; Marketing</div>
+      <div class="prof-stats">
+        <div class="ps-stat"><div class="ps-num" id="pr-done">0</div><div class="ps-label">Completed</div></div>
+        <div class="ps-stat"><div class="ps-num" id="pr-streak">0</div><div class="ps-label">Day Streak</div></div>
+        <div class="ps-stat"><div class="ps-num" id="pr-xp">0</div><div class="ps-label">Total XP</div></div>
+      </div>
+    </div>
+
+    <div style="padding:0 18px">
+      <div class="section-head"><div class="eyebrow">Skill Summary</div></div>
+      <div class="card gap">
+        <div style="margin-bottom:13px"><div class="ps-row"><span class="ps-label">Sales</span><span class="ps-pct" id="pr-sales">0%</span></div><div class="bar-track" style="height:6px"><div class="bar-fill" id="pr-sales-bar" style="width:0%"></div></div></div>
+        <div style="margin-bottom:13px"><div class="ps-row"><span class="ps-label">Marketing</span><span class="ps-pct" id="pr-mktg">0%</span></div><div class="bar-track" style="height:6px"><div class="bar-fill" id="pr-mktg-bar" style="width:0%"></div></div></div>
+        <div><div class="ps-row"><span class="ps-label">Strategy</span><span class="ps-pct" id="pr-strat">0%</span></div><div class="bar-track" style="height:6px"><div class="bar-fill" id="pr-strat-bar" style="width:0%"></div></div></div>
+      </div>
+
+      <div class="section-head"><div class="eyebrow">Badges</div></div>
+      <div class="badge-grid" id="pr-badge-list" style="margin-bottom:20px"></div>
+
+      <div class="section-head"><div class="eyebrow">Activity History</div></div>
+      <div class="log-list card" style="padding:0 16px;margin-bottom:20px" id="pr-log-list">
+        <div style="padding:16px 0;font-size:13px;color:var(--dim);text-align:center">No activity yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== NAV ===== -->
+  <nav class="nav">
+    <button class="nb on" onclick="goTab('home',this)" id="nb-home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home<div class="dot"></div>
+    </button>
+    <button class="nb" onclick="goTab('practice',this)" id="nb-practice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      Practice<div class="dot"></div>
+    </button>
+    <button class="nb" onclick="goTab('progress',this)" id="nb-progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Progress<div class="dot"></div>
+    </button>
+    <button class="nb" onclick="goTab('profile',this)" id="nb-profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile<div class="dot"></div>
+    </button>
+  </nav>
+</div>
+
+<!-- ===== SIM SCREENS (overlays) ===== -->
+<div class="sim-screen" id="sim-sales">
+  <div class="sim-topbar">
+    <button class="back-btn" onclick="closeSim('sales')">← Back</button>
+    <div class="sim-title-bar"><div class="eyebrow">Sales Simulation</div><h3 id="sales-sim-title">—</h3></div>
+    <div class="pill pill-blue" id="sales-sim-diff"></div>
+  </div>
+  <div class="sim-body" id="sales-body"></div>
+</div>
+
+<div class="sim-screen" id="sim-marketing">
+  <div class="sim-topbar">
+    <button class="back-btn" onclick="closeSim('marketing')">← Back</button>
+    <div class="sim-title-bar"><div class="eyebrow">Marketing Challenge</div><h3 id="mktg-sim-title">—</h3></div>
+    <div class="pill pill-blue" id="mktg-sim-diff"></div>
+  </div>
+  <div class="sim-body" id="mktg-body"></div>
+</div>
+
+<div class="sim-screen" id="sim-business">
+  <div class="sim-topbar">
+    <button class="back-btn" onclick="closeSim('business')">← Back</button>
+    <div class="sim-title-bar"><div class="eyebrow">Business Decision</div><h3 id="biz-sim-title">—</h3></div>
+    <div class="pill pill-blue" id="biz-sim-diff"></div>
+  </div>
+  <div class="sim-body" id="biz-body"></div>
+</div>
+
+<!-- XP Modal -->
+<div class="modal-overlay" id="xp-modal">
+  <div class="modal-box">
+    <div class="modal-icon" id="modal-icon">🎯</div>
+    <div class="modal-title" id="modal-title">Nice Work!</div>
+    <div class="modal-sub" id="modal-sub">You completed a scenario.</div>
+    <div class="modal-xp" id="modal-xp">+0</div>
+    <div class="modal-xp-label">XP EARNED</div>
+    <button class="btn btn-blue" onclick="closeModal()">Continue →</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+var STATE = {
+  xp: 0, streak: 1, sales: 0, mktg: 0, strat: 0,
+  done: 0, scores: [], log: [],
+  completed: {}
+};
+
+function saveState(){ try{localStorage.setItem('rp_state', JSON.stringify(STATE));}catch(e){} }
+function loadState(){
+  try{
+    var d = localStorage.getItem('rp_state');
+    if(d){ STATE = JSON.parse(d); }
+  }catch(e){}
+}
+
+// ============================================================
+// DATA — 9 FULL SCENARIOS
+// ============================================================
+var SCENARIOS = {
+  sales: [
+    {
+      id:'s1', title:'The Price Objection', diff:'Beginner', time:'5 min', cat:'sales',
+      context:'You\'re selling a $2,000 online marketing course to a small business owner. They\'ve seen your full pitch and they\'re clearly interested — but now comes the pushback.',
+      message:'"This looks really solid, but $2,000 is a lot. I found a similar course online for $800. Why should I pay more than double?"',
+      speaker:'PROSPECT — SMALL BUSINESS OWNER',
+      choices:[
+        {t:'w', letter:'A', text:'I can give you a 15% discount if you commit today — that brings it down to $1,700.',
+         outcome:'The prospect takes the discount but tells two colleagues your prices are negotiable, killing your premium positioning.',
+         reaction:'"Okay, fine. But honestly, if the price dropped that fast... makes me wonder if it was worth $2,000 to begin with."',
+         explain:'Instant discounting destroys perceived value. It signals your original price was inflated and trains buyers to always haggle. You\'ve solved the short-term problem but damaged your brand.',
+         principle:'Price Anchoring & Perceived Value', score:22, xp:40},
+        {t:'a', letter:'B', text:'What specific results are you hoping to achieve with this investment?',
+         outcome:'Good instinct — you\'ve redirected toward outcomes. The prospect opens up, giving you ammunition. But you still haven\'t addressed the competitor.',
+         reaction:'"I want to grow my sales by 30% this quarter without hiring more staff."',
+         explain:'Needs discovery is a strong foundation. However, you\'ve left the $800 competitor sitting on the table. The prospect will return to that comparison when the conversation ends.',
+         principle:'Needs Discovery & Gap Selling', score:65, xp:80},
+        {t:'s', letter:'C', text:'That $800 course won\'t include our 1-on-1 coaching and the 90-day results guarantee. Let me show you what the ROI looks like on just those two features.',
+         outcome:'The prospect leans forward. You\'ve reframed the comparison entirely — now you\'re not in the same category as the $800 option.',
+         reaction:'"I didn\'t realize that was included. Okay, walk me through the numbers."',
+         explain:'You did three things right: acknowledged the objection without panicking, differentiated from the competitor on specific value drivers, and offered proof. This is elite objection handling — you shifted a price conversation into a value conversation.',
+         principle:'Value Framing & Competitive Differentiation', score:96, xp:150}
+      ]
+    },
+    {
+      id:'s2', title:'The Cold Call Opener', diff:'Beginner', time:'4 min', cat:'sales',
+      context:'You\'ve cold-called the VP of Marketing at a mid-size software company. You have about 20 seconds before they decide whether to hang up.',
+      message:'"Yeah I\'m here. What\'s this about? I\'ve got a meeting in two minutes."',
+      speaker:'VP OF MARKETING',
+      choices:[
+        {t:'w', letter:'A', text:'"Hi, I\'m calling from RealPath and we help companies like yours with their sales and marketing. Do you have a few minutes to chat?"',
+         outcome:'Instant hang-up. Generic openers trigger an automatic "no" response in busy executives.',
+         reaction:'"Not interested." [click]',
+         explain:'"We help companies like yours" is the most overused phrase in sales. It says nothing specific and gives the prospect zero reason to stay on the call. Never pitch in your opener.',
+         principle:'Pattern Interruption & Curiosity Hooks', score:15, xp:40},
+        {t:'a', letter:'B', text:'"I know you\'re slammed — I\'ll be quick. I noticed your company just expanded into the enterprise segment. I had one specific insight about retention strategies for that market. Worth 90 seconds?"',
+         outcome:'The VP pauses. They\'re intrigued enough to give you the 90 seconds. Not a slam dunk but the door is open.',
+         reaction:'"Fine. 90 seconds. Go."',
+         explain:'Good — you showed research, acknowledged their time, and asked for a specific small commitment. The "90 seconds" ask is powerful because it\'s low-risk. Could be stronger with a more compelling insight hook.',
+         principle:'Relevance Selling & Micro-Commitment', score:72, xp:100},
+        {t:'s', letter:'C', text:'"I\'ll be direct — I\'m calling because I saw your Q3 expansion announcement and three of your direct competitors just made a move that\'s going to hit your retention numbers. Takes 60 seconds to explain. Want to hear it?"',
+         outcome:'The VP stops what they\'re doing. Competitor intelligence and a specific threat is impossible to ignore.',
+         reaction:'"Wait — which competitors? Yeah, go ahead."',
+         explain:'This is a masterclass opener. You led with a specific, relevant threat (not a feature), invoked competitor intelligence (primal business fear), made it time-bound, and asked permission. The prospect now WANTS to hear you out rather than tolerating you.',
+         principle:'Threat Framing & Competitive Intelligence', score:98, xp:150}
+      ]
+    },
+    {
+      id:'s3', title:'Closing the Hesitant Buyer', diff:'Intermediate', time:'6 min', cat:'sales',
+      context:'You\'ve had three great meetings with a prospect. They love your product. But every time you go for the close, they say "I need to think about it."',
+      message:'"Look, everything sounds great. I just... need a bit more time to think it over. Can we reconnect next week?"',
+      speaker:'PROSPECT — THREE MEETINGS IN',
+      choices:[
+        {t:'w', letter:'A', text:'"Of course, take all the time you need. I\'ll send you a follow-up email and we can connect when you\'re ready."',
+         outcome:'You never hear from them again. "I need to think" was an objection disguised as a delay — you let it win.',
+         reaction:'[No reply to your emails. Deal goes cold.]',
+         explain:'"Take all the time you need" is polite but passive. You\'ve handed complete control to the prospect. In sales, a deal that doesn\'t move forward is a deal that dies. You needed to diagnose the real objection.',
+         principle:'Objection Diagnosis & Urgency Creation', score:18, xp:40},
+        {t:'a', letter:'B', text:'"Totally understand. Before we hang up — just so I can be helpful when we reconnect, what\'s the one thing you\'re most unsure about?"',
+         outcome:'The prospect reveals the real block: "Honestly, I\'m not sure my boss will approve the budget." Now you have something to work with.',
+         reaction:'"If I\'m honest... it\'s the budget approval. My VP is pretty tight right now."',
+         explain:'Smart — you diagnosed the real objection instead of accepting the delay at face value. Now you know the actual problem. The weakness: you still scheduled a vague future meeting instead of offering to help solve the budget problem now.',
+         principle:'Objection Unmasking & Active Listening', score:68, xp:100},
+        {t:'s', letter:'C', text:'"I respect that. Can I ask — when you say \'think it over\', is it more about the budget, the timing, or something about the solution itself? Because I\'d rather help you solve the real thing than just reschedule."',
+         outcome:'The prospect exhales. "It\'s actually my CFO — I need a one-pager showing ROI." You send it that afternoon. Deal closes next day.',
+         reaction:'"Actually... yeah. I need something to show my CFO. If you can put together an ROI summary, I think I can push this through."',
+         explain:'You did everything right. You offered a specific choice of real objections (budget/timing/solution) which makes it easy for them to identify and admit the true block. Then you framed your next move around solving their problem, not just following up.',
+         principle:'Diagnostic Closing & Problem-Led Follow-Up', score:95, xp:150}
+      ]
+    }
+  ],
+  marketing: [
+    {
+      id:'m1', title:'Launch a Clothing Brand', diff:'Beginner', time:'7 min', cat:'marketing',
+      context:'You\'re launching a new streetwear brand called ARC. Your budget is $5,000. You need to build a go-to-market strategy from scratch.',
+      steps:[
+        {q:'Who is your primary target audience?', opts:[
+          {name:'Gen Z (16–24)', sub:'Trend-driven, discovery-native, social-first', score:90},
+          {name:'Millennials (27–38)', sub:'Brand loyal, quality over hype, sustainability-focused', score:55},
+          {name:'Everyone 18–40', sub:'Wide reach, diluted message, weak conversion', score:20}
+        ]},
+        {q:'What\'s your primary marketing strategy?', opts:[
+          {name:'Micro-Influencer Partnerships', sub:'10–50K creators with tight niche audiences', score:92},
+          {name:'Paid Facebook & Google Ads', sub:'Demand capture, requires existing search intent', score:45},
+          {name:'Email Marketing to Cold Lists', sub:'Low trust, low open rates for unknown brands', score:15}
+        ]},
+        {q:'Which platform leads your launch?', opts:[
+          {name:'TikTok + Instagram Reels', sub:'Algorithm discovery, viral potential, free reach', score:95},
+          {name:'Pinterest + Facebook', sub:'Older demographic, slower discovery cycle', score:40},
+          {name:'LinkedIn + Twitter', sub:'B2B platforms, wrong fit for consumer fashion', score:10}
+        ]}
+      ],
+      feedbacks:[
+        ['Gen Z is the ideal audience for a new streetwear brand. They drive trends, share content organically, and respond to authentic storytelling over polished ads.','Millennials can work but need a clear sustainability or quality angle. They\'re harder to convert for a new unknown brand without social proof.','Targeting everyone means resonating with no one. Without a clear audience, your message gets diluted and your $5K evaporates fast.'],
+        ['Micro-influencers are the best ROI play for a new fashion brand. Engagement rates are 3–5x higher than mega-influencers, the audience trusts their picks, and the cost per post is manageable on a $5K budget.','Paid ads require existing demand or strong creative. For an unknown brand, you\'re paying to interrupt people — micro-influencers let you reach people who already care about style.','Cold email has near-zero place in DTC fashion launches. You need brand awareness before outreach makes sense.'],
+        ['TikTok + Instagram is the only answer for Gen Z streetwear. TikTok\'s algorithm surfaces unknown brands daily. One video going even semi-viral can outperform $5K in ads.','Pinterest skews female and 25–45. Facebook is declining with Gen Z. Neither platform gives you the discovery velocity a new brand needs.','LinkedIn and Twitter are for B2B and discourse, not fashion drops. This choice would waste your entire launch window.']
+      ],
+      xpMap:{90:150,55:80,20:40}
+    },
+    {
+      id:'m2', title:'Rescue a Failing Instagram Account', diff:'Intermediate', time:'8 min', cat:'marketing',
+      context:'RealPath\'s Instagram has 1,200 followers but engagement has dropped to 0.4%. Industry average is 3–5%. Your reach is dying.',
+      steps:[
+        {q:'What\'s the FIRST thing you fix?', opts:[
+          {name:'Post more content — 2x per day', sub:'Volume approach to force the algorithm', score:25},
+          {name:'Audit and delete low-performing posts', sub:'Clean slate improves account-level engagement signals', score:60},
+          {name:'Switch to Reels-first content strategy', sub:'Instagram\'s algorithm heavily favors Reels for reach', score:90}
+        ]},
+        {q:'What content format do you lean into?', opts:[
+          {name:'Reels: 30–60 second educational hooks', sub:'Short, punchy, one key takeaway per video', score:92},
+          {name:'Long carousels: 10-slide deep dives', sub:'High save rate but low new-audience discovery', score:58},
+          {name:'Static single-image quotes', sub:'Minimal reach boost, easy to scroll past', score:22}
+        ]},
+        {q:'How do you structure your posting schedule?', opts:[
+          {name:'4–5x per week with consistent timing', sub:'Trains the algorithm and builds audience habit', score:88},
+          {name:'Daily posting regardless of quality', sub:'Volume over substance burns audience trust', score:35},
+          {name:'Twice a week, very high production', sub:'Too infrequent to maintain algorithmic momentum', score:45}
+        ]}
+      ],
+      feedbacks:[
+        ['Reels-first is the correct diagnosis. Instagram\'s algorithm in 2026 distributes Reels to non-followers significantly more than any other format. This is your growth lever.','Auditing posts helps your account-level health score but doesn\'t solve the root cause — your content format isn\'t getting pushed to new eyes.','Posting twice a day with the same low-engagement content tells the algorithm you\'re low quality at twice the speed. Volume without strategy accelerates decline.'],
+        ['Short Reels with a single hook are the sweet spot for Instagram growth. The first 2 seconds determine everything — lead with a bold claim, stat, or question.','Carousels are great for retention and saves but rarely land on the Explore page for new audiences. Use them for nurturing existing followers, not growth.','Static images have near-zero discovery potential now. They work for branded moments but not for growing an audience from zero.'],
+        ['Consistency at 4–5x per week is the algorithm\'s sweet spot. It signals commitment, trains your audience to expect you, and gives the platform enough data to understand who should see your content.','Daily posting only works if every post is strong. Most creators can\'t maintain that quality daily, and the algorithm punishes low-engagement posts by suppressing your future reach.','Twice a week is too infrequent to build momentum. Even if each post is great, the gap between posts lets your audience forget you and the algorithm deprioritizes you.']
+      ],
+      xpMap:{90:150,60:90,25:40}
+    }
+  ],
+  business: [
+    {
+      id:'b1', title:'Ads vs. Product: The $10K Decision', diff:'Beginner', time:'5 min', cat:'strategy',
+      context:'Your startup has $10,000 left in the bank. Product reviews are mixed — 3.2 stars average. Sales are flat for 8 weeks. You need to make a decision.',
+      prompt:'What do you do with the $10,000?',
+      choices:[
+        {title:'Invest in Paid Ads', sub:'Put $10K into Facebook, Instagram, and Google ads to drive traffic.',
+         short:'Traffic spikes 40%. You get 200 new signups in 30 days. But 60% churn within the first week — your 3.2-star product experience is sending them straight to competitors.',
+         long:'You\'ve spent $10K amplifying a broken experience. Each ad-acquired user leaves a bad review, and your CAC is now $50 for a user who churns in 7 days. Your brand reputation starts declining permanently.',
+         why:'Ads amplify your current product reality. If that reality is a 3.2-star experience, you\'re paying to introduce more people to a bad product. Acquisition without retention is a money pit.',
+         score:30, xp:60},
+        {title:'Improve the Product', sub:'Use the $10K to hire a developer and fix the top 5 user complaints.',
+         short:'Growth feels slow. No traffic spike. But 30 days in, your rating climbs to 4.1 stars and monthly churn drops from 40% to 18%.',
+         long:'Six months later, word-of-mouth drives organic signups. Your LTV doubles. When you eventually run ads, your CAC drops 35% because your conversion rate improved. Every dollar works harder.',
+         why:'Product-market fit is the multiplier that makes everything else work. Fixing your product first means every future dollar — in ads, content, or sales — generates far more return.',
+         score:95, xp:150},
+        {title:'Do Nothing — Wait for Clarity', sub:'Hold the $10K and wait until you have more data before deciding.',
+         short:'Nothing changes. Your churn continues. Your 3.2-star rating stays. The $10K is still in the bank, but your competitors aren\'t waiting.',
+         long:'Three months later, a competitor launches a nearly identical product with a better experience. They capture your market segment. You\'ve preserved cash but lost your window.',
+         why:'Inaction is a decision — it just removes your agency over the outcome. In early-stage startups, the cost of waiting is almost always higher than the cost of a wrong move you can learn from.',
+         score:15, xp:40}
+      ]
+    },
+    {
+      id:'b2', title:'Your First Hire: Who Do You Bring On?', diff:'Intermediate', time:'6 min', cat:'strategy',
+      context:'RealPath is growing. You\'re doing everything yourself and it\'s slowing you down. You have budget for one full-time hire. Revenue is coming from content and the app.',
+      prompt:'Who is your first hire?',
+      choices:[
+        {title:'Content Creator / Video Editor', sub:'Someone to produce the TikTok, Instagram, and YouTube content full-time.',
+         short:'Content output doubles. Posting goes from 3x to 7x per week. Engagement goes up 40% in 60 days and follower count starts climbing consistently.',
+         long:'Content becomes your most scalable growth channel. More content means more reach, more discovery, more community. Your time frees up to focus on strategy, partnerships, and product decisions.',
+         why:'For a brand like RealPath, content is the product AND the marketing channel. A great content creator has a direct multiplying effect on every growth metric that matters.',
+         score:92, xp:140},
+        {title:'Software Developer', sub:'Someone to build out more app features and improve the tech.',
+         short:'The app gets significantly better. New features ship in 4 weeks. User ratings climb from 3.8 to 4.4 stars.',
+         long:'Better product drives better retention. App store ratings improve organically. Word-of-mouth grows. But growth slows without someone pushing content — you\'re still doing that yourself.',
+         why:'Not a wrong move — product quality matters. But at this stage, reach is the bottleneck, not retention. Unless you have a specific technical problem killing users, growth comes from content before engineering.',
+         score:65, xp:90},
+        {title:'Sales & Partnerships Manager', sub:'Someone to close brand deals, sponsorships, and B2B partnerships.',
+         short:'You land 2 small brand sponsorships worth $3,000 total. It\'s a start, but deal cycles are long and the brand isn\'t big enough yet to command premium rates.',
+         long:'Revenue from partnerships is capped by your audience size. Without continued content growth, your negotiating power stagnates. You need the audience before you can monetize it effectively.',
+         why:'Sales hires work when there\'s existing demand to harvest. Without a large, engaged audience, a sales manager has limited leverage. Build the platform first, then monetize it.',
+         score:40, xp:60}
+      ]
+    },
+    {
+      id:'b3', title:'Pivot or Double Down?', diff:'Advanced', time:'7 min', cat:'strategy',
+      context:'RealPath\'s app has 800 active users after 4 months. Growth is slow but steady. However, your Reddit community has exploded to 12,000 members organically with zero paid promotion. The community is asking for a dedicated forum platform.',
+      prompt:'What do you do?',
+      choices:[
+        {title:'Pivot: Build a Community Platform', sub:'Shift resources from the app to build a dedicated forum/community product.',
+         short:'The existing 800 app users are confused by the direction change. Some churn. But the Reddit community floods the new platform — 4,000 sign up in the first month.',
+         long:'You\'ve followed where your real product-market fit lives. The community platform becomes your core product. App users who wanted community features love it. Reddit becomes a growth flywheel.',
+         why:'12,000 organic community members is a massive signal. That\'s the market telling you what they actually want. Pivoting toward demonstrated demand is one of the clearest strategic moves in startup playbooks.',
+         score:88, xp:130},
+        {title:'Double Down on the App', sub:'Stay focused on app features — the original vision.',
+         short:'You ship 3 new app features in 6 weeks. The 800 users are happy. But the Reddit community keeps asking for something you\'re not building.',
+         long:'The Reddit community slowly migrates to a competitor who builds what they asked for. You\'ve built a good app for 800 people while ignoring 12,000 raising their hands.',
+         why:'Consistency matters, but not at the expense of signal. When your market organically builds a 12,000-person community around your brand, you are obligated to listen to what they\'re telling you they want.',
+         score:45, xp:70},
+        {title:'Build Both in Parallel', sub:'Keep the app team going while spinning up a community product simultaneously.',
+         short:'You hire two new developers. Both teams move slowly. Neither product gets the focused attention it needs. Three months pass with minimal progress on either front.',
+         long:'You\'ve split your focus and your budget. The community momentum starts fading as members look elsewhere. The app stagnates. You\'ve avoided making a hard choice by making both choices — the worst outcome.',
+         why:'Parallel development without sufficient resources is a classic startup trap. You think you\'re hedging risk but you\'re actually concentrating it. Focus is the most valuable resource a small team has.',
+         score:30, xp:50}
+      ]
+    }
+  ]
+};
+
+// ============================================================
+// LEVEL SYSTEM
+// ============================================================
+var LEVELS=[
+  {name:'Beginner',min:0,max:200,sub:'You\'re just getting started'},
+  {name:'Apprentice',min:200,max:500,sub:'You\'re picking up real skills'},
+  {name:'Intermediate',min:500,max:1000,sub:'You\'re building strong instincts'},
+  {name:'Advanced',min:1000,max:2000,sub:'You think like a business strategist'},
+  {name:'Expert',min:2000,max:99999,sub:'Elite-level business instincts'}
+];
+function getLevel(xp){ return LEVELS.find(l=>xp>=l.min&&xp<l.max)||LEVELS[LEVELS.length-1]; }
+function skillLevel(pct){ if(pct>=80)return{label:'Advanced',cls:'pill-green'}; if(pct>=50)return{label:'Intermediate',cls:'pill-blue'}; return{label:'Beginner',cls:'pill-amber'}; }
+
+// ============================================================
+// BADGES
+// ============================================================
+var BADGES=[
+  {id:'first_blood',icon:'🎯',name:'First Step',desc:'Complete your first scenario',check:s=>s.done>=1},
+  {id:'sales_closer',icon:'🤝',name:'Sales Closer',desc:'Complete 3 sales simulations',check:s=>(s.completed.s1&&s.completed.s2&&s.completed.s3)},
+  {id:'mktg_strat',icon:'📈',name:'Marketing Strategist',desc:'Complete 2 marketing challenges',check:s=>(s.completed.m1&&s.completed.m2)},
+  {id:'decision_master',icon:'⚡',name:'Decision Master',desc:'Complete all 3 business decisions',check:s=>(s.completed.b1&&s.completed.b2&&s.completed.b3)},
+  {id:'perfect_score',icon:'💎',name:'Perfect Read',desc:'Score 90+ on any scenario',check:s=>s.scores.some(sc=>sc>=90)},
+  {id:'grinder',icon:'🔥',name:'On a Roll',desc:'Complete 5 scenarios total',check:s=>s.done>=5},
+  {id:'all_done',icon:'🏆',name:'Full Playbook',desc:'Complete all 9 scenarios',check:s=>s.done>=9}
+];
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goTab(tab, btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-'+tab).classList.add('active');
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  refreshUI();
+}
+
+// ============================================================
+// SCENARIO LIST
+// ============================================================
+function buildScenarioList(filter){
+  var list=document.getElementById('scenario-list');
+  list.innerHTML='';
+  var all=[...SCENARIOS.sales,...SCENARIOS.marketing,...SCENARIOS.business];
+  all.forEach(function(sc){
+    var cat=sc.cat;
+    if(filter&&filter!=='all'&&cat!==filter&&!(filter==='strategy'&&cat==='strategy')) return;
+    if(filter==='strategy'&&cat!=='strategy') return;
+    if(filter==='sales'&&cat!=='sales') return;
+    if(filter==='marketing'&&cat!=='marketing') return;
+    var done=STATE.completed[sc.id];
+    var diffCls=sc.diff==='Beginner'?'pill-green':sc.diff==='Intermediate'?'pill-blue':'pill-purple';
+    var type=sc.cat==='sales'?'sales':sc.cat==='marketing'?'marketing':'business';
+    var div=document.createElement('div');
+    div.className='scen-card anim-up';
+    div.innerHTML='<div class="sc-head"><div class="sc-title-wrap"><div class="sc-cat">'+sc.cat.toUpperCase()+'</div><div class="sc-name">'+sc.title+'</div></div><span class="pill '+diffCls+' sc-diff">'+sc.diff+'</span></div><div class="sc-desc">'+(sc.context.substring(0,110)+'...')+'</div><div class="sc-foot"><div class="sc-time">⏱ '+sc.time+'</div>'+(done?'<div class="sc-done">✓ Completed</div>':'')+'</div>';
+    div.onclick=function(){openSim(type,SCENARIOS[type].indexOf(sc));};
+    list.appendChild(div);
+  });
+}
+
+function filterScen(f,btn){
+  document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  buildScenarioList(f);
+}
+
+// ============================================================
+// SIM: SALES
+// ============================================================
+var currentSalesIdx=0;
+function openSim(type,idx){
+  var sc,simId,titleEl,diffEl,bodyId;
+  if(type==='sales'){ sc=SCENARIOS.sales[idx]; simId='sim-sales'; titleEl='sales-sim-title'; diffEl='sales-sim-diff'; bodyId='sales-body'; currentSalesIdx=idx; renderSalesQuestion(sc);}
+  if(type==='marketing'){ sc=SCENARIOS.marketing[idx]; simId='sim-marketing'; titleEl='mktg-sim-title'; diffEl='mktg-sim-diff'; bodyId='mktg-body'; renderMarketingStep(sc,0,{});}
+  if(type==='business'){ sc=SCENARIOS.business[idx]; simId='sim-business'; titleEl='biz-sim-title'; diffEl='biz-sim-diff'; bodyId='biz-body'; renderBizQuestion(sc);}
+  if(!simId) return;
+  var diffCls=sc.diff==='Beginner'?'pill-green':sc.diff==='Intermediate'?'pill-blue':'pill-purple';
+  document.getElementById(titleEl).textContent=sc.title;
+  document.getElementById(diffEl).className='pill '+diffCls;
+  document.getElementById(diffEl).textContent=sc.diff;
+  document.getElementById(simId).classList.add('open');
+  document.getElementById(simId).scrollTop=0;
+}
+function closeSim(type){ document.getElementById('sim-'+type).classList.remove('open'); }
+
+function renderSalesQuestion(sc){
+  var html='<div class="context-box anim-up"><div class="ctx-label">Scenario Context</div><div class="ctx-text">'+sc.context+'</div></div>';
+  html+='<div class="chat-msg anim-up"><div class="msg-from">'+sc.speaker+'</div><div class="msg-text">"'+sc.message+'"</div></div>';
+  html+='<div class="choices-head">Choose your response</div>';
+  sc.choices.forEach(function(c,i){
+    html+='<button class="choice-btn '+c.t+'" onclick="resolveSales('+currentSalesIdx+','+i+')">';
+    html+='<div class="ch-badge '+c.t+'">'+c.letter+'</div>';
+    html+='<div class="ch-text">'+c.text+'</div></button>';
+  });
+  document.getElementById('sales-body').innerHTML=html;
+}
+
+function resolveSales(scIdx,choiceIdx){
+  var sc=SCENARIOS.sales[scIdx];
+  var c=sc.choices[choiceIdx];
+  awardXP(sc.id,c.score,c.xp,'Sales');
+  var ring=c.score>=80?'hi':c.score>=55?'mi':'lo';
+  var label=c.score>=80?'Strong Response':c.score>=55?'Decent Move':'Weak Response';
+  var html='<div class="fb-score-center anim-pop"><div class="fb-score-ring '+ring+'">'+c.score+'</div><div class="fb-score-label">'+label+'</div><div class="fb-score-sub">Confidence Score</div></div>';
+  html+='<div class="xp-earned anim-up"><div class="xp-earned-val">+'+c.xp+'</div><div class="xp-earned-label">XP Earned</div></div>';
+  html+='<div class="fb-card anim-up"><div class="fb-tag g">✓ What You Did</div><div class="fb-text"><strong style="color:var(--text)">You chose:</strong> "'+c.text+'"<br><br>'+c.outcome+'</div></div>';
+  html+='<div class="fb-card"><div class="fb-tag a">⚡ Customer Reaction</div><div class="fb-text">'+c.reaction+'</div></div>';
+  html+='<div class="fb-card"><div class="fb-tag b">💡 Why This Works (or Doesn\'t)</div><div class="fb-text">'+c.explain+'</div></div>';
+  html+='<div class="fb-card"><div class="fb-tag p">📚 Sales Principle Applied</div><div class="fb-text"><div class="principle-wrap"><span class="pw-text">'+c.principle+'</span></div></div></div>';
+  if(c.score<90){ html+='<div class="fb-card" style="border-color:rgba(34,197,94,0.25)"><div class="fb-tag g">🏆 What You Should Have Done</div><div class="fb-text">'+sc.choices[sc.choices.length-1].text+'<br><br>'+sc.choices[sc.choices.length-1].explain+'</div></div>'; }
+  html+='<div style="display:flex;gap:10px;margin-top:16px">';
+  html+='<button class="btn btn-ghost" onclick="renderSalesQuestion(SCENARIOS.sales['+scIdx+'])">Try Again</button>';
+  var nextIdx=scIdx+1;
+  if(SCENARIOS.sales[nextIdx]){ html+='<button class="btn btn-blue" onclick="openSim(\'sales\','+nextIdx+')">Next →</button>'; }
+  else{ html+='<button class="btn btn-blue" onclick="closeSim(\'sales\')">Done ✓</button>'; }
+  html+='</div>';
+  document.getElementById('sales-body').innerHTML=html;
+  document.getElementById('sim-sales').scrollTop=0;
+}
+
+// ============================================================
+// SIM: MARKETING
+// ============================================================
+function renderMarketingStep(sc,step,picks){
+  var totalSteps=sc.steps.length;
+  if(step>=totalSteps){ renderMarketingResults(sc,picks); return; }
+  var s=sc.steps[step];
+  var dots=sc.steps.map((_,i)=>'<div class="mcs'+(i<=step?' done':'')+'"></div>').join('');
+  var html='<div class="mc-steps">'+dots+'</div>';
+  html+='<h2 style="margin-bottom:8px">'+sc.title+'</h2>';
+  html+='<div class="mc-q">'+s.q+'</div>';
+  s.opts.forEach(function(o,i){
+    html+='<div class="mc-opt" onclick="pickMktg(\''+sc.id+'\','+step+','+i+','+JSON.stringify(picks).replace(/"/g,"'")+')"><div><div class="mc-opt-name">'+o.name+'</div><div class="mc-opt-sub">'+o.sub+'</div></div><div class="mc-radio" id="mr'+step+'_'+i+'"></div></div>';
+  });
+  document.getElementById('mktg-body').innerHTML=html;
+  document.getElementById('sim-marketing').scrollTop=0;
+}
+
+function pickMktg(scId,step,choice,picks){
+  var el=document.querySelector('#mr'+step+'_'+choice);
+  if(el){ el.classList.add('on'); }
+  var newPicks=Object.assign({},picks);
+  newPicks[step]=choice;
+  var sc=SCENARIOS.marketing.find(s=>s.id===scId);
+  setTimeout(function(){ renderMarketingStep(sc,step+1,newPicks); },350);
+}
+
+function renderMarketingResults(sc,picks){
+  var totalScore=0;
+  var stepCount=sc.steps.length;
+  sc.steps.forEach(function(_,i){ totalScore+=sc.steps[i].opts[picks[i]].score; });
+  var avg=Math.round(totalScore/stepCount);
+  var ring=avg>=80?'hi':avg>=55?'mi':'lo';
+  var label=avg>=80?'Strong Strategy':avg>=55?'Decent Strategy':'Needs Work';
+  var topXp=Math.max(...sc.steps.map((s,i)=>sc.xpMap[s.opts[picks[i]].score]||60));
+  awardXP(sc.id,avg,topXp,'Marketing');
+  var html='<div class="fb-score-center anim-pop"><div class="fb-score-ring '+ring+'">'+avg+'%</div><div class="fb-score-label">'+label+'</div><div class="fb-score-sub">Overall Strategy Score</div></div>';
+  html+='<div class="xp-earned"><div class="xp-earned-val">+'+topXp+'</div><div class="xp-earned-label">XP Earned</div></div>';
+  sc.steps.forEach(function(s,i){
+    var choiceScore=s.opts[picks[i]].score;
+    var fillColor=choiceScore>=70?'var(--green)':choiceScore>=50?'var(--blue)':'var(--amber)';
+    html+='<div class="result-block"><div class="rb-head"><div class="rb-label">'+s.opts[picks[i]].name+'</div><div class="rb-score" style="color:'+fillColor+'">'+choiceScore+'%</div></div><div class="bar-track" style="height:6px"><div class="bar-fill" style="width:'+choiceScore+'%;background:'+fillColor+'"></div></div><div class="rb-text">'+sc.feedbacks[i][picks[i]]+'</div></div>';
+  });
+  var scIdx=SCENARIOS.marketing.indexOf(sc);
+  var nextIdx=scIdx+1;
+  html+='<div style="display:flex;gap:10px;margin-top:8px">';
+  html+='<button class="btn btn-ghost" onclick="renderMarketingStep(SCENARIOS.marketing['+scIdx+'],0,{})">Try Again</button>';
+  if(SCENARIOS.marketing[nextIdx]){ html+='<button class="btn btn-blue" onclick="openSim(\'marketing\','+nextIdx+')">Next →</button>'; }
+  else{ html+='<button class="btn btn-blue" onclick="closeSim(\'marketing\')">Done ✓</button>'; }
+  html+='</div>';
+  document.getElementById('mktg-body').innerHTML=html;
+  document.getElementById('sim-marketing').scrollTop=0;
+}
+
+// ============================================================
+// SIM: BUSINESS
+// ============================================================
+var currentBizSc=null;
+function renderBizQuestion(sc){
+  currentBizSc=sc;
+  var html='<div class="context-box anim-up"><div class="ctx-label">Scenario Context</div><div class="ctx-text">'+sc.context+'</div></div>';
+  html+='<div class="choices-head">'+sc.prompt+'</div>';
+  sc.choices.forEach(function(c,i){
+    html+='<div class="bd-card" onclick="resolveBiz('+i+')"><div class="bd-name">'+c.title+'</div><div class="bd-sub">'+c.sub+'</div></div>';
+  });
+  document.getElementById('biz-body').innerHTML=html;
+  document.getElementById('sim-business').scrollTop=0;
+}
+
+function resolveBiz(choiceIdx){
+  var sc=currentBizSc;
+  var c=sc.choices[choiceIdx];
+  awardXP(sc.id,c.score,c.xp,'Strategy');
+  var ring=c.score>=80?'hi':c.score>=55?'mi':'lo';
+  var label=c.score>=80?'Optimal Decision':c.score>=55?'Reasonable Move':'Poor Outcome';
+  var html='<div class="fb-score-center anim-pop"><div class="fb-score-ring '+ring+'">'+c.score+'</div><div class="fb-score-label">'+label+'</div><div class="fb-score-sub">Decision Quality Score</div></div>';
+  html+='<div class="xp-earned"><div class="xp-earned-val">+'+c.xp+'</div><div class="xp-earned-label">XP Earned</div></div>';
+  html+='<div style="margin-bottom:8px"><div style="font-size:11px;color:var(--dim);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">YOUR CHOICE</div><div style="font-size:16px;font-weight:700;color:var(--white);font-family:Syne,sans-serif">'+c.title+'</div></div>';
+  html+='<div class="outcome-card oc-short"><div class="oc-tag">Short-Term</div><div class="oc-text">'+c.short+'</div></div>';
+  html+='<div class="outcome-card oc-long"><div class="oc-tag">Long-Term</div><div class="oc-text">'+c.long+'</div></div>';
+  html+='<div class="outcome-card oc-why"><div class="oc-tag">Business Logic</div><div class="oc-text">'+c.why+'</div></div>';
+  if(c.score<80){
+    var best=sc.choices.reduce((a,b)=>b.score>a.score?b:a);
+    html+='<div class="fb-card" style="border-color:rgba(34,197,94,0.25)"><div class="fb-tag g">🏆 Optimal Move</div><div class="fb-text"><strong style="color:var(--white)">'+best.title+'</strong><br><br>'+best.why+'</div></div>';
+  }
+  var scIdx=SCENARIOS.business.indexOf(sc);
+  var nextIdx=scIdx+1;
+  html+='<div style="display:flex;gap:10px;margin-top:16px">';
+  html+='<button class="btn btn-ghost" onclick="renderBizQuestion(currentBizSc)">Try Again</button>';
+  if(SCENARIOS.business[nextIdx]){ html+='<button class="btn btn-blue" onclick="openSim(\'business\','+nextIdx+')">Next →</button>'; }
+  else{ html+='<button class="btn btn-blue" onclick="closeSim(\'business\')">Done ✓</button>'; }
+  html+='</div>';
+  document.getElementById('biz-body').innerHTML=html;
+  document.getElementById('sim-business').scrollTop=0;
+}
+
+// ============================================================
+// XP & STATE ENGINE
+// ============================================================
+function awardXP(scId,score,xp,category){
+  var alreadyDone=STATE.completed[scId];
+  STATE.completed[scId]=true;
+  STATE.scores.push(score);
+  if(!alreadyDone){
+    STATE.done++;
+    STATE.xp+=xp;
+    if(category==='Sales') STATE.sales=Math.min(100,Math.round(STATE.sales+(100-STATE.sales)*0.18+score*0.12));
+    if(category==='Marketing') STATE.mktg=Math.min(100,Math.round(STATE.mktg+(100-STATE.mktg)*0.18+score*0.12));
+    if(category==='Strategy') STATE.strat=Math.min(100,Math.round(STATE.strat+(100-STATE.strat)*0.18+score*0.12));
+    var label=score>=80?'Strong':'Decent';
+    var catEmoji=category==='Sales'?'💬':category==='Marketing'?'📊':'⚡';
+    STATE.log.unshift({icon:catEmoji,type:category==='Sales'?'s':category==='Marketing'?'m':'b',title:category+' scenario completed — Score: '+score+'%',meta:'Just now · +'+xp+' XP'});
+    if(STATE.log.length>20) STATE.log.pop();
+    checkBadges(xp);
+    saveState();
+    showModal(score,xp,category);
+  }
+  refreshUI();
+}
+
+function checkBadges(newXp){
+  BADGES.forEach(function(b){
+    if(!STATE['badge_'+b.id] && b.check(STATE)){
+      STATE['badge_'+b.id]=true;
+      setTimeout(function(){ showToast('🏅 Badge Unlocked: '+b.name); },1800);
+    }
+  });
+}
+
+// ============================================================
+// UI REFRESH
+// ============================================================
+function refreshUI(){
+  var level=getLevel(STATE.xp);
+  var nextLevel=LEVELS[LEVELS.indexOf(level)+1]||level;
+  var xpInLevel=STATE.xp-level.min;
+  var xpNeeded=nextLevel.min-level.min;
+  var xpPct=Math.min(100,Math.round(xpInLevel/xpNeeded*100));
+  var avgScore=STATE.scores.length?Math.round(STATE.scores.reduce((a,b)=>a+b,0)/STATE.scores.length):0;
+  var strongCount=STATE.scores.filter(s=>s>=80).length;
+  var successRate=STATE.scores.length?Math.round(strongCount/STATE.scores.length*100):0;
+  var salesLvl=skillLevel(STATE.sales), mktgLvl=skillLevel(STATE.mktg), stratLvl=skillLevel(STATE.strat);
+  var overall=Math.round((STATE.sales+STATE.mktg+STATE.strat)/3);
+
+  // Home
+  setText('home-xp',STATE.xp);
+  setText('streak-val',STATE.streak);
+  setText('home-level',level.name);
+  setText('h-overall',overall+'%');
+  setStyle('h-overall-bar','width',overall+'%');
+  setText('h-sales',STATE.sales+'%');
+  setText('h-mktg',STATE.mktg+'%');
+  setText('h-strat',STATE.strat+'%');
+
+  // Activity
+  var afEl=document.getElementById('activity-list');
+  if(STATE.log.length===0){
+    afEl.innerHTML='<div class="af-item"><div class="af-text" style="color:var(--dim);padding:8px 0">Complete your first scenario to see activity here.</div></div>';
+  } else {
+    afEl.innerHTML=STATE.log.slice(0,5).map(function(l){
+      return '<div class="af-item"><div class="af-icon '+l.type+'">'+l.icon+'</div><div class="af-text">'+l.title+'</div><div class="af-score">+XP</div></div>';
+    }).join('');
+  }
+
+  // Progress
+  setText('p-level',level.name); setText('p-level-sub',level.sub);
+  setText('p-xp-label',xpInLevel+' / '+xpNeeded+' XP');
+  setStyle('p-xp-bar','width',xpPct+'%');
+  setText('p-sales',STATE.sales+'%'); setStyle('p-sales-bar','width',STATE.sales+'%');
+  setText('p-mktg',STATE.mktg+'%'); setStyle('p-mktg-bar','width',STATE.mktg+'%');
+  setText('p-strat',STATE.strat+'%'); setStyle('p-strat-bar','width',STATE.strat+'%');
+  var salesLvlEl=document.getElementById('p-sales-lvl');
+  if(salesLvlEl){ salesLvlEl.textContent=salesLvl.label; salesLvlEl.className='pill '+salesLvl.cls; }
+  var mktgLvlEl=document.getElementById('p-mktg-lvl');
+  if(mktgLvlEl){ mktgLvlEl.textContent=mktgLvl.label; mktgLvlEl.className='pill '+mktgLvl.cls; }
+  var stratLvlEl=document.getElementById('p-strat-lvl');
+  if(stratLvlEl){ stratLvlEl.textContent=stratLvl.label; stratLvlEl.className='pill '+stratLvl.cls; }
+  setText('p-done',STATE.done);
+  setText('p-rate',STATE.scores.length?successRate+'%':'—');
+  setText('p-avg',STATE.scores.length?avgScore:'—');
+  setText('p-xp',STATE.xp);
+
+  // Badges
+  var badgeHTML=BADGES.map(function(b){
+    var earned=STATE['badge_'+b.id];
+    return '<div class="badge-row'+(earned?'':' locked')+'"><div class="badge-icon">'+b.icon+'</div><div><div class="badge-name">'+b.name+'</div><div class="badge-desc">'+b.desc+'</div></div></div>';
+  }).join('');
+  setText('badge-list',null,badgeHTML);
+  setText('pr-badge-list',null,badgeHTML);
+
+  // Log
+  var logHTML=STATE.log.length?STATE.log.map(function(l){
+    return '<div class="log-row"><div class="log-dot '+l.type+'"></div><div class="log-content"><div class="log-title">'+l.title+'</div><div class="log-meta">'+l.meta+'</div></div></div>';
+  }).join(''):'<div style="padding:16px 0;font-size:13px;color:var(--dim);text-align:center">Complete your first scenario to start logging progress.</div>';
+  setText('log-list',null,logHTML);
+  setText('pr-log-list',null,logHTML);
+
+  // Profile
+  setText('pr-done',STATE.done); setText('pr-streak',STATE.streak); setText('pr-xp',STATE.xp);
+  setText('pr-sales',STATE.sales+'%'); setStyle('pr-sales-bar','width',STATE.sales+'%');
+  setText('pr-mktg',STATE.mktg+'%'); setStyle('pr-mktg-bar','width',STATE.mktg+'%');
+  setText('pr-strat',STATE.strat+'%'); setStyle('pr-strat-bar','width',STATE.strat+'%');
+}
+
+function setText(id,text,html){
+  var el=document.getElementById(id);
+  if(!el) return;
+  if(html!==undefined) el.innerHTML=html;
+  else if(text!==null&&text!==undefined) el.textContent=text;
+}
+function setStyle(id,prop,val){
+  var el=document.getElementById(id);
+  if(el) el.style[prop]=val;
+}
+
+// ============================================================
+// MODAL & TOAST
+// ============================================================
+function showModal(score,xp,category){
+  var icons={Sales:'💬',Marketing:'📊',Strategy:'⚡'};
+  var titles={80:'Outstanding!',55:'Good Work!',0:'Keep Practicing!'};
+  var titleKey=score>=80?80:score>=55?55:0;
+  var subs={80:'You nailed that scenario. Real-world instincts like that close deals.',55:'Solid move. Review the optimal response to sharpen your edge.',0:'Every miss is a lesson. Review what worked and try again.'};
+  document.getElementById('modal-icon').textContent=icons[category]||'🎯';
+  document.getElementById('modal-title').textContent=titles[titleKey];
+  document.getElementById('modal-sub').textContent=subs[titleKey];
+  document.getElementById('modal-xp').textContent='+'+xp;
+  document.getElementById('xp-modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('xp-modal').classList.remove('open'); }
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); },3000);
+}
+
+// ============================================================
+// GREETING
+// ============================================================
+function setGreeting(){
+  var h=new Date().getHours();
+  var g;
+  if(h<12) g='Good morning';
+  else if(h<17) g='Good afternoon';
+  else g='Good evening';
+  var el=document.getElementById('greeting');
+  if(el) el.textContent=g+', Srinandan.';
+}
+
+// ============================================================
+// INIT
+// ============================================================
+loadState();
+setGreeting();
+buildScenarioList('all');
+refreshUI();
+</script>
+</body>
+</html>
